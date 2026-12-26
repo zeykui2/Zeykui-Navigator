@@ -1,0 +1,31 @@
+name: Construire l'IPA
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Décompresser le projet
+        run: unzip -o Zeykui.zip -d app
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+      - name: Compiler
+        working-directory: app
+        run: |
+          xcodegen generate
+          xcodebuild -project Zeykui.xcodeproj -scheme Zeykui -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Créer l'IPA
+        working-directory: app
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Zeykui.app Payload/
+          zip -qr ../Zeykui.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zeykui-ipa
+          path: Zeykui.ipa
